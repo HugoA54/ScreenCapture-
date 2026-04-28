@@ -5,7 +5,7 @@
 -- The Supabase Dashboard auto-grants tables to anon/authenticated, but tables
 -- created via the SQL Editor (or via raw migrations) don't get these grants.
 -- RLS still gates the rows; these GRANTs only allow the role to *try*.
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 
 grant select, insert, update, delete on
   public.profiles,
@@ -15,6 +15,17 @@ grant select, insert, update, delete on
   public.screenshot_tags,
   public.share_links
 to authenticated;
+
+-- service_role bypasses RLS but still needs explicit table grants when tables
+-- are created via raw SQL (e.g. the SQL Editor) instead of the Dashboard UI.
+grant all on
+  public.profiles,
+  public.folders,
+  public.tags,
+  public.screenshots,
+  public.screenshot_tags,
+  public.share_links
+to service_role;
 
 -- anon needs SELECT on share_links so /share/[token] (public page) can resolve.
 grant select on public.share_links to anon;

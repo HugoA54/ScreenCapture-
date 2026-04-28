@@ -114,7 +114,7 @@ export function ScreenshotModal({
         token = ins.token;
       }
       const base = window.location.origin;
-      const url = `${base}/share/${encodeURIComponent(token)}`;
+      const url = `${base}/share/${token}`;
       await navigator.clipboard.writeText(url);
       toast.success('Share link copied');
     } catch (err) {

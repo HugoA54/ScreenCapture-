@@ -13,12 +13,20 @@ export interface ModalProps {
 
 export function Modal({ open, onClose, children, className, ariaLabel }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Keep the latest onClose accessible from the keydown listener without
+  // including it as an effect dependency (which would refocus the dialog
+  // on every parent rerender and steal focus from inner inputs).
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -28,7 +36,7 @@ export function Modal({ open, onClose, children, className, ariaLabel }: ModalPr
       document.body.style.overflow = '';
       previousFocus?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

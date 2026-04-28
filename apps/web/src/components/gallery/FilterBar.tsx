@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Folder, Tag } from '@screencapture/shared';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { TagPill } from '@/components/ui/Tag';
 import { cn } from '@/lib/utils';
 
@@ -17,9 +18,10 @@ interface FilterBarProps {
   tags: Tag[];
   value: Filters;
   onChange: (next: Filters) => void;
+  onCreateFolder: () => void;
 }
 
-export function FilterBar({ folders, tags, value, onChange }: FilterBarProps) {
+export function FilterBar({ folders, tags, value, onChange, onCreateFolder }: FilterBarProps) {
   const [search, setSearch] = useState(value.search);
 
   const onSearchChange = (next: string) => {
@@ -47,22 +49,37 @@ export function FilterBar({ folders, tags, value, onChange }: FilterBarProps) {
             aria-label="Search screenshots"
           />
         </div>
-        <select
-          value={value.folderId ?? ''}
-          onChange={(e) => onChange({ ...value, folderId: e.target.value || null })}
-          className="h-11 rounded-lg border border-ink-700 bg-ink-900/80 px-3 text-sm text-ink-100 hover:border-ink-600 focus:border-accent"
-          aria-label="Filter by folder"
-        >
-          <option value="">All folders</option>
-          {folders.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </select>
+        <div className="flex items-stretch gap-2">
+          <select
+            value={value.folderId ?? ''}
+            onChange={(e) => onChange({ ...value, folderId: e.target.value || null })}
+            className="h-11 min-w-[160px] rounded-lg border border-ink-700 bg-ink-900/80 px-3 text-sm text-ink-100 hover:border-ink-600 focus:border-accent"
+            aria-label="Filter by folder"
+          >
+            <option value="">All folders</option>
+            {folders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            size="md"
+            onClick={onCreateFolder}
+            iconLeft={
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+              </svg>
+            }
+            aria-label="Create new folder"
+          >
+            New folder
+          </Button>
+        </div>
       </div>
 
-      {tags.length > 0 && (
+      {tags.length > 0 ? (
         <div className={cn('flex flex-wrap gap-1.5')}>
           {tags.map((t) => (
             <TagPill
@@ -73,6 +90,10 @@ export function FilterBar({ folders, tags, value, onChange }: FilterBarProps) {
             />
           ))}
         </div>
+      ) : (
+        <p className="text-xs text-ink-400">
+          No tags yet — add them when saving captures from the extension popup.
+        </p>
       )}
     </div>
   );

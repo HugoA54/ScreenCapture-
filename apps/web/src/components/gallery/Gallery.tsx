@@ -7,13 +7,15 @@ import { ScreenshotCard } from './ScreenshotCard';
 import { ScreenshotModal } from './ScreenshotModal';
 import { FilterBar, type Filters } from './FilterBar';
 import { EmptyState } from './EmptyState';
+import { NewFolderDialog } from './NewFolderDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { ScreenshotWithRelations } from '@screencapture/shared';
 
 export function Gallery() {
   const [filters, setFilters] = useState<Filters>({ search: '', folderId: null, tagIds: [] });
   const debouncedFilters = useDebounce(filters, 250);
-  const { folders, tags } = useFoldersAndTags();
+  const { folders, tags, refresh: refreshFoldersTags } = useFoldersAndTags();
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const {
     items,
     loading,
@@ -48,7 +50,21 @@ export function Gallery() {
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-6 sm:px-8">
-      <FilterBar folders={folders} tags={tags} value={filters} onChange={setFilters} />
+      <FilterBar
+        folders={folders}
+        tags={tags}
+        value={filters}
+        onChange={setFilters}
+        onCreateFolder={() => setFolderDialogOpen(true)}
+      />
+
+      <NewFolderDialog
+        open={folderDialogOpen}
+        onClose={() => setFolderDialogOpen(false)}
+        onCreated={() => {
+          void refreshFoldersTags();
+        }}
+      />
 
       {error && (
         <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">

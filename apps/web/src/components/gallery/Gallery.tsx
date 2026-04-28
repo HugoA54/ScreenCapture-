@@ -102,6 +102,7 @@ export function Gallery() {
         <ScreenshotModal
           screenshot={active}
           folders={folders}
+          allTags={tags}
           onClose={() => setActive(null)}
           onUpdated={(patch) => {
             update(active.id, patch);
@@ -110,6 +111,9 @@ export function Gallery() {
           onDeleted={() => {
             remove(active.id);
             setActive(null);
+          }}
+          onTagsChanged={() => {
+            void refreshFoldersTags();
           }}
         />
       )}

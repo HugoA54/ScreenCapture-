@@ -128,13 +128,21 @@ export function useUploadScreenshot() {
             tagNames.map((name) => ({ user_id: userId, name })),
             { onConflict: 'user_id,name', ignoreDuplicates: false },
           )
-          .select('id');
-        if (tagErr) throw tagErr;
+          .select('id, name');
+        if (tagErr) {
+          log.error('tag upsert failed', tagErr);
+          throw tagErr;
+        }
 
         if (tagsRows?.length) {
           const links = tagsRows.map((t) => ({ screenshot_id: shot.id, tag_id: t.id }));
-          const { error: joinErr } = await supabase.from('screenshot_tags').insert(links);
-          if (joinErr) throw joinErr;
+          const { error: joinErr } = await supabase
+            .from('screenshot_tags')
+            .upsert(links, { onConflict: 'screenshot_id,tag_id', ignoreDuplicates: true });
+          if (joinErr) {
+            log.error('screenshot_tags insert failed', joinErr);
+            throw joinErr;
+          }
         }
       }
 

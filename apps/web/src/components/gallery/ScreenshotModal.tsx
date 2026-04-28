@@ -12,29 +12,34 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Input';
-import { TagPill } from '@/components/ui/Tag';
+import { TagsField } from '@/components/ui/TagsField';
 import { useToast } from '@/components/ui/Toast';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 
 interface ScreenshotModalProps {
   screenshot: ScreenshotWithRelations;
   folders: Folder[];
+  allTags: { id: string; name: string }[];
   onClose: () => void;
   onUpdated: (patch: Partial<ScreenshotWithRelations>) => void;
   onDeleted: () => void;
+  onTagsChanged: () => void;
 }
 
 export function ScreenshotModal({
   screenshot,
   folders,
+  allTags,
   onClose,
   onUpdated,
   onDeleted,
+  onTagsChanged,
 }: ScreenshotModalProps) {
   const toast = useToast();
   const [title, setTitle] = useState(screenshot.title);
   const [note, setNote] = useState(screenshot.note ?? '');
   const [folderId, setFolderId] = useState<string>(screenshot.folderId ?? '');
+  const [tagNames, setTagNames] = useState<string[]>(screenshot.tags.map((t) => t.name));
   const [savingMeta, setSavingMeta] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [shareLoading, setShareLoading] = useState(false);
@@ -47,6 +52,8 @@ export function ScreenshotModal({
     setSavingMeta(true);
     try {
       const supabase = getBrowserSupabase();
+
+      // 1) update scalar metadata
       const patch = {
         title: title.trim() || 'Untitled',
         note: note.trim() || null,
@@ -54,14 +61,68 @@ export function ScreenshotModal({
       };
       const { error } = await supabase.from('screenshots').update(patch).eq('id', screenshot.id);
       if (error) throw error;
+
+      // 2) sync tags — diff old vs new
+      const userId = screenshot.userId;
+      const desired = Array.from(new Set(tagNames.map((t) => t.trim()).filter(Boolean))).slice(0, 12);
+      const desiredLower = desired.map((t) => t.toLowerCase());
+      const currentLower = screenshot.tags.map((t) => t.name.toLowerCase());
+
+      const toAddNames = desired.filter((_, i) => !currentLower.includes(desiredLower[i]!));
+      const toRemoveIds = screenshot.tags
+        .filter((t) => !desiredLower.includes(t.name.toLowerCase()))
+        .map((t) => t.id);
+
+      if (toAddNames.length) {
+        const { data: upserted, error: tagErr } = await supabase
+          .from('tags')
+          .upsert(
+            toAddNames.map((name) => ({ user_id: userId, name })),
+            { onConflict: 'user_id,name', ignoreDuplicates: false },
+          )
+          .select('id, name');
+        if (tagErr) throw tagErr;
+
+        if (upserted?.length) {
+          const links = upserted.map((t) => ({ screenshot_id: screenshot.id, tag_id: t.id }));
+          const { error: joinErr } = await supabase
+            .from('screenshot_tags')
+            .upsert(links, { onConflict: 'screenshot_id,tag_id', ignoreDuplicates: true });
+          if (joinErr) throw joinErr;
+        }
+      }
+
+      if (toRemoveIds.length) {
+        const { error: delErr } = await supabase
+          .from('screenshot_tags')
+          .delete()
+          .eq('screenshot_id', screenshot.id)
+          .in('tag_id', toRemoveIds);
+        if (delErr) throw delErr;
+      }
+
+      // 3) refetch the joined row so the UI reflects the canonical tag list (with ids).
+      const { data: refreshed } = await supabase
+        .from('screenshots')
+        .select(`screenshot_tags:screenshot_tags(tag:tags(id, name))`)
+        .eq('id', screenshot.id)
+        .single();
+
+      const refreshedTags = (refreshed?.screenshot_tags ?? [])
+        .map((st: { tag: { id: string; name: string } | null }) => st.tag)
+        .filter((t: unknown): t is { id: string; name: string } => t !== null);
+
       onUpdated({
         title: patch.title,
         note: patch.note,
         folderId: patch.folder_id,
         folder: folders.find((f) => f.id === patch.folder_id) ?? null,
+        tags: refreshedTags,
       });
+      onTagsChanged();
       toast.success('Saved');
     } catch (err) {
+      console.error('[modal] save failed', err);
       toast.error((err as Error).message);
     } finally {
       setSavingMeta(false);
@@ -193,16 +254,12 @@ export function ScreenshotModal({
             </select>
           </div>
 
-          {screenshot.tags.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-ink-200">Tags</span>
-              <div className="flex flex-wrap gap-1.5">
-                {screenshot.tags.map((t) => (
-                  <TagPill key={t.id} label={t.name} active />
-                ))}
-              </div>
-            </div>
-          )}
+          <TagsField
+            value={tagNames}
+            onChange={setTagNames}
+            suggestions={allTags.map((t) => t.name)}
+            placeholder="design, inspiration…"
+          />
 
           <Textarea
             label="Note"

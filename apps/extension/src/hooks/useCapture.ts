@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CaptureMode, CaptureResult } from '@screencapture/shared';
+import { EXT_MESSAGES, type CaptureMode, type CaptureResult } from '@screencapture/shared';
 import { sendCaptureRequest } from '../lib/messaging';
 import { createLogger } from '../lib/logger';
 
@@ -41,14 +41,18 @@ export function useCapture() {
       const sourceUrl = tab?.url ?? '';
       const sourceTitle = tab?.title ?? '';
 
-      // Selection mode requires the popup to close so the user can interact with the page.
+      // Selection mode requires the popup to close so the user can interact with
+      // the page. Fire the message first so it actually leaves before close, then
+      // close the popup. Background re-opens the popup once the capture is done.
       if (mode === 'selection') {
-        // Defer the message slightly to let popup close handle gracefully.
-        window.close();
-        // eslint-disable-next-line no-restricted-globals
         chrome.runtime
-          .sendMessage({ type: 'CAPTURE_REQUEST', payload: { mode, sourceUrl, sourceTitle } })
+          .sendMessage({
+            type: EXT_MESSAGES.CAPTURE_REQUEST,
+            payload: { mode, sourceUrl, sourceTitle },
+          })
           .catch(() => undefined);
+        // Give the message a tick to actually leave the popup runtime.
+        setTimeout(() => window.close(), 50);
         return;
       }
 

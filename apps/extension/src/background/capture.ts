@@ -1,5 +1,10 @@
-import { EXT_MESSAGES, type CaptureMode } from '@screencapture/shared';
-import type { CaptureRequest, CaptureResponse } from '@screencapture/shared';
+import {
+  EXT_MESSAGES,
+  dataUrlToBlob,
+  type CaptureMode,
+  type CaptureRequest,
+  type CaptureResponse,
+} from '@screencapture/shared';
 import { sendToTab } from '../lib/messaging';
 import { createLogger } from '../lib/logger';
 
@@ -26,7 +31,7 @@ interface CropRegion {
  * via OffscreenCanvas (no DOM available).
  */
 async function cropDataUrl(dataUrl: string, region: CropRegion): Promise<string> {
-  const blob = await (await fetch(dataUrl)).blob();
+  const blob = dataUrlToBlob(dataUrl);
   const bitmap = await createImageBitmap(blob);
   const dpr = region.devicePixelRatio || 1;
   const sx = Math.round(region.x * dpr);
@@ -89,7 +94,7 @@ async function captureFullPage(tabId: number, windowId: number): Promise<string>
     await scrollTo(tabId, y);
     await sleep(180); // let lazy images settle
     const dataUrl = await captureVisible(windowId);
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = dataUrlToBlob(dataUrl);
     const bitmap = await createImageBitmap(blob);
     const drawY = Math.round(y * dpr);
     ctx.drawImage(bitmap, 0, drawY);
@@ -176,7 +181,7 @@ export async function performCapture(req: CaptureRequest): Promise<CaptureRespon
       }
     }
 
-    bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+    bitmap = await createImageBitmap(dataUrlToBlob(dataUrl));
     return {
       ok: true,
       dataUrl,

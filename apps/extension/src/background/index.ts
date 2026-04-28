@@ -13,7 +13,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === EXT_MESSAGES.CAPTURE_REQUEST) {
     const req = message.payload as CaptureRequest;
     performCapture(req)
-      .then(sendResponse)
+      .then(async (result) => {
+        // Selection mode runs after the popup has closed; persist + reopen popup
+        // so the user lands on the tagging form automatically.
+        if (req.mode === 'selection' && result.ok) {
+          await chrome.storage.session.set({ 'sc.lastCapture': result });
+          await chrome.action.openPopup().catch(() => undefined);
+        }
+        sendResponse(result);
+      })
       .catch((err: unknown) => {
         log.error('capture handler crashed', err);
         sendResponse({ ok: false, error: (err as Error).message ?? 'Unknown error' });

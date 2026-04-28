@@ -11,11 +11,24 @@ import { createLogger } from '../lib/logger';
 const log = createLogger('capture');
 
 /**
- * Capture the visible viewport of the active tab as a PNG data URL,
- * then let the caller compress it to JPEG.
+ * Capture the visible viewport of the active tab as a PNG data URL.
+ * Chrome rate-limits this to ~2 calls/sec; we retry with backoff on
+ * MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota errors.
  */
 async function captureVisible(windowId: number): Promise<string> {
-  return chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+  let attempt = 0;
+  // 4 attempts ≈ up to ~3.7s waiting in the worst case.
+  while (true) {
+    try {
+      return await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+    } catch (err) {
+      const message = (err as Error).message ?? String(err);
+      const quotaHit = /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/i.test(message);
+      if (!quotaHit || attempt >= 3) throw err;
+      attempt += 1;
+      await sleep(600 * attempt);
+    }
+  }
 }
 
 interface CropRegion {
@@ -90,9 +103,13 @@ async function captureFullPage(tabId: number, windowId: number): Promise<string>
 
   const originalScrollY = await getScroll(tabId);
   let y = 0;
+  let firstFrame = true;
   while (y < m.scrollHeight) {
     await scrollTo(tabId, y);
-    await sleep(180); // let lazy images settle
+    // First frame: short wait for paint. Subsequent frames: respect Chrome's
+    // ~2 calls/sec captureVisibleTab quota plus give lazy images time to settle.
+    await sleep(firstFrame ? 200 : 650);
+    firstFrame = false;
     const dataUrl = await captureVisible(windowId);
     const blob = dataUrlToBlob(dataUrl);
     const bitmap = await createImageBitmap(blob);

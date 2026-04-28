@@ -1,0 +1,33 @@
+{
+  "name": "screencapture-pro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ScreenCapture Pro — premium screenshot manager (browser extension + web app).",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.10.0",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev:ext": "pnpm --filter @screencapture/extension dev",
+    "dev:web": "pnpm --filter @screencapture/web dev",
+    "build:ext": "pnpm --filter @screencapture/extension build",
+    "build:web": "pnpm --filter @screencapture/web build",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,css}\"",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:reset": "supabase db reset",
+    "supabase:types": "supabase gen types typescript --local > packages/shared/src/types/database.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "prettier": "^3.3.3",
+    "prettier-plugin-tailwindcss": "^0.6.5",
+    "typescript": "^5.5.4"
+  }
+}

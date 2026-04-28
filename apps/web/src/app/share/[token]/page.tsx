@@ -17,22 +17,39 @@ export const dynamic = 'force-dynamic';
 export default async function SharePage({ params }: SharePageProps) {
   const supabase = getServiceRoleSupabase();
 
-  const { data: link } = await supabase
+  const { data: link, error: linkErr } = await supabase
     .from('share_links')
     .select('screenshot_id, expires_at')
     .eq('token', params.token)
     .maybeSingle();
 
-  if (!link) notFound();
-  if (link.expires_at && new Date(link.expires_at) < new Date()) notFound();
+  if (linkErr) {
+    console.error('[share] share_links query failed:', linkErr);
+    notFound();
+  }
+  if (!link) {
+    console.warn('[share] no share_link row for token:', params.token);
+    notFound();
+  }
+  if (link.expires_at && new Date(link.expires_at) < new Date()) {
+    console.warn('[share] token expired:', params.token);
+    notFound();
+  }
 
-  const { data: row } = await supabase
+  const { data: row, error: rowErr } = await supabase
     .from('screenshots')
     .select('*')
     .eq('id', link.screenshot_id)
     .maybeSingle();
 
-  if (!row) notFound();
+  if (rowErr) {
+    console.error('[share] screenshots query failed:', rowErr);
+    notFound();
+  }
+  if (!row) {
+    console.warn('[share] screenshot row missing for share:', link.screenshot_id);
+    notFound();
+  }
 
   const screenshot = mapScreenshot(row);
 

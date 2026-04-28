@@ -1,6 +1,24 @@
 -- Row Level Security: every user only sees their own data.
 -- Public access is granted exclusively via signed share_links (token-based).
 
+-- ─── Grants ───────────────────────────────────────────────────────────────
+-- The Supabase Dashboard auto-grants tables to anon/authenticated, but tables
+-- created via the SQL Editor (or via raw migrations) don't get these grants.
+-- RLS still gates the rows; these GRANTs only allow the role to *try*.
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.folders,
+  public.tags,
+  public.screenshots,
+  public.screenshot_tags,
+  public.share_links
+to authenticated;
+
+-- anon needs SELECT on share_links so /share/[token] (public page) can resolve.
+grant select on public.share_links to anon;
+
 -- ─── Enable RLS ───────────────────────────────────────────────────────────
 alter table public.profiles         enable row level security;
 alter table public.folders          enable row level security;

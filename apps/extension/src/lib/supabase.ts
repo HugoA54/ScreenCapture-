@@ -7,8 +7,11 @@ const log = createLogger('supabase');
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  log.error('Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY env vars at build time.');
+const ENV_OK = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+if (!ENV_OK) {
+  log.error(
+    'Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY at build time. Ensure .env is at the monorepo root and rebuild the extension.',
+  );
 }
 
 /**
@@ -30,9 +33,18 @@ const chromeStorageAdapter = {
 
 let client: SupabaseClient | null = null;
 
+export function isSupabaseConfigured(): boolean {
+  return ENV_OK;
+}
+
 export function getSupabase(): SupabaseClient {
   if (client) return client;
-  client = createClient(SUPABASE_URL ?? '', SUPABASE_ANON_KEY ?? '', {
+  if (!ENV_OK) {
+    throw new Error(
+      'Supabase env vars are missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY at the monorepo root.',
+    );
+  }
+  client = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
     auth: {
       storage: chromeStorageAdapter,
       storageKey: STORAGE_KEYS.authSession,

@@ -76,7 +76,7 @@ export function Gallery() {
         </div>
       )}
 
-      {hasMore && (
+      {hasMore && items.length > 0 && (
         <div ref={sentinel} className="grid place-items-center py-6 text-xs text-ink-400">
           {loadingMore ? 'Loading more…' : ' '}
         </div>

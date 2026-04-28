@@ -3,8 +3,14 @@
 -- Enums:  plan_type
 -- Triggers: handle_new_user, set_updated_at
 
--- ─── Search path & extensions ─────────────────────────────────────────────
--- Make sure DDL has a writable schema and that pgcrypto / pg_trgm are visible.
+-- ─── Schema, search path & extensions ────────────────────────────────────
+-- Self-sufficient: works on a fresh Supabase project AND after a partial wipe.
+create schema if not exists public;
+create schema if not exists extensions;
+
+grant usage on schema public to anon, authenticated, service_role;
+grant all   on schema public to postgres, service_role;
+
 set search_path = public, extensions;
 
 create extension if not exists "pgcrypto" with schema extensions;

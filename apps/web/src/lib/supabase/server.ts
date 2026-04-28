@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 export function getServerSupabase(): SupabaseClient {
   const cookieStore = cookies();
@@ -39,6 +39,5 @@ export function getServiceRoleSupabase(): SupabaseClient {
     throw new Error('Missing Supabase service role credentials');
   }
   // Bypass RLS — must only be called from trusted server-side code.
-  const { createClient } = require('@supabase/supabase-js') as typeof import('@supabase/supabase-js');
   return createClient(url, key, { auth: { persistSession: false } });
 }

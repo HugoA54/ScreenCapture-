@@ -99,7 +99,9 @@ export function useScreenshots(opts: UseScreenshotsOptions = {}) {
       try {
         const { data, error } = await buildQuery(cursor);
         if (error) throw error;
-        const mapped = (data ?? []).map((row: any) => mapScreenshotWithRelations(row));
+        const mapped = (data ?? []).map((row) =>
+          mapScreenshotWithRelations(row as Parameters<typeof mapScreenshotWithRelations>[0]),
+        );
         const filteredByTags =
           opts.tagIds?.length
             ? mapped.filter((m) => opts.tagIds!.every((tid) => m.tags.some((t) => t.id === tid)))

@@ -3,28 +3,34 @@
 -- Enums:  plan_type
 -- Triggers: handle_new_user, set_updated_at
 
-set search_path = public;
+-- ─── Search path & extensions ─────────────────────────────────────────────
+-- Make sure DDL has a writable schema and that pgcrypto / pg_trgm are visible.
+set search_path = public, extensions;
 
--- ─── Extensions ───────────────────────────────────────────────────────────
-create extension if not exists "pgcrypto";
-create extension if not exists "citext";
-create extension if not exists "pg_trgm";
+create extension if not exists "pgcrypto" with schema extensions;
+create extension if not exists "citext"   with schema extensions;
+create extension if not exists "pg_trgm"  with schema extensions;
 
 -- ─── Enums ────────────────────────────────────────────────────────────────
 do $$
 begin
-  if not exists (select 1 from pg_type where typname = 'plan_type') then
-    create type plan_type as enum ('free', 'pro');
+  if not exists (
+    select 1
+    from pg_type t
+    join pg_namespace n on n.oid = t.typnamespace
+    where t.typname = 'plan_type' and n.nspname = 'public'
+  ) then
+    create type public.plan_type as enum ('free', 'pro');
   end if;
 end$$;
 
 -- ─── profiles ─────────────────────────────────────────────────────────────
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  email citext not null unique,
+  email extensions.citext not null unique,
   display_name text,
   avatar_url text,
-  plan plan_type not null default 'free',
+  plan public.plan_type not null default 'free',
   stripe_customer_id text unique,
   stripe_subscription_id text unique,
   current_period_end timestamptz,
@@ -52,7 +58,7 @@ create index if not exists folders_user_idx on public.folders (user_id, created_
 create table if not exists public.tags (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
-  name citext not null check (char_length(name) between 1 and 40),
+  name extensions.citext not null check (char_length(name) between 1 and 40),
   created_at timestamptz not null default now(),
   unique (user_id, name)
 );
@@ -84,7 +90,7 @@ create index if not exists screenshots_user_created_idx
 create index if not exists screenshots_user_folder_idx
   on public.screenshots (user_id, folder_id);
 create index if not exists screenshots_title_trgm_idx
-  on public.screenshots using gin (title gin_trgm_ops);
+  on public.screenshots using gin (title extensions.gin_trgm_ops);
 
 -- ─── screenshot_tags (join) ───────────────────────────────────────────────
 create table if not exists public.screenshot_tags (
@@ -113,13 +119,13 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
   insert into public.profiles (id, email, display_name, avatar_url)
   values (
     new.id,
-    coalesce(new.email, '')::citext,
+    coalesce(new.email, '')::extensions.citext,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(coalesce(new.email, ''), '@', 1)),
     new.raw_user_meta_data->>'avatar_url'
   )

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { AuthForm } from '@/components/auth/AuthForm';
 
@@ -10,7 +11,9 @@ export default function LoginPage() {
         <h1 className="text-xl font-semibold text-ink-100">Welcome back</h1>
         <p className="text-sm text-ink-300">Sign in to your ScreenCapture library.</p>
       </div>
-      <AuthForm mode="signin" />
+      <Suspense fallback={null}>
+        <AuthForm mode="signin" />
+      </Suspense>
     </>
   );
 }

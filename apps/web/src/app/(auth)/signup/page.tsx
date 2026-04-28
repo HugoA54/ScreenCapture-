@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { AuthForm } from '@/components/auth/AuthForm';
 
@@ -10,7 +11,9 @@ export default function SignupPage() {
         <h1 className="text-xl font-semibold text-ink-100">Create your account</h1>
         <p className="text-sm text-ink-300">Free for up to 50 captures. Upgrade anytime.</p>
       </div>
-      <AuthForm mode="signup" />
+      <Suspense fallback={null}>
+        <AuthForm mode="signup" />
+      </Suspense>
     </>
   );
 }

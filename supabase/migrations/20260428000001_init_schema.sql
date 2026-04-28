@@ -101,7 +101,7 @@ create table if not exists public.share_links (
   id uuid primary key default gen_random_uuid(),
   screenshot_id uuid not null references public.screenshots (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  token text not null unique default encode(gen_random_bytes(18), 'base64'),
+  token text not null unique default encode(extensions.gen_random_bytes(18), 'base64'),
   expires_at timestamptz,
   created_at timestamptz not null default now()
 );

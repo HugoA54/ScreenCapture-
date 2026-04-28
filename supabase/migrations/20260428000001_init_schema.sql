@@ -8,6 +8,7 @@ set search_path = public;
 -- ─── Extensions ───────────────────────────────────────────────────────────
 create extension if not exists "pgcrypto";
 create extension if not exists "citext";
+create extension if not exists "pg_trgm";
 
 -- ─── Enums ────────────────────────────────────────────────────────────────
 do $$
@@ -84,8 +85,6 @@ create index if not exists screenshots_user_folder_idx
   on public.screenshots (user_id, folder_id);
 create index if not exists screenshots_title_trgm_idx
   on public.screenshots using gin (title gin_trgm_ops);
-
-create extension if not exists "pg_trgm";
 
 -- ─── screenshot_tags (join) ───────────────────────────────────────────────
 create table if not exists public.screenshot_tags (
